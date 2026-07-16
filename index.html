@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuréya Skincare - Laporan Penjualan Sales | Januari - Juni 2026</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/all.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; }
+        .dark body { background-color: #0F172A; color: #F1F5F9; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        /* Glass & Soft Shadows */
+        .glass-card { 
+            background: rgba(255, 255, 255, 0.95); 
+            backdrop-filter: blur(10px); 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .dark .glass-card { 
+            background: rgba(30, 41, 59, 0.95); 
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+        }
+        .glass-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Menu Hover Effect */
+        .menu-item { transition: all 0.2s ease-in-out; cursor: pointer; }
+        .menu-item:hover { background-color: #1E293B; transform: translateX(5px); }
+        .menu-item.active { background-color: #2563EB; color: white !important; border-left: 4px solid #60A5FA; }
+
+        /* View Switching */
+        .view-section { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* DataTable Overrides */
+        .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter, 
+        .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_processing, 
+        .dataTables_wrapper .dataTables_paginate { color: inherit !important; margin-bottom: 15px; }
+        .dark table.dataTable tbody tr { background-color: #1E293B; }
+        .dark table.dataTable tbody tr:nth-of-type(even) { background-color: #0F172A; }
+        .dataTables_wrapper select, .dataTables_wrapper input { border: 1px solid #cbd5e1; border-radius: 4px; padding: 2px 6px; }
+        .dark .dataTables_wrapper select, .dark .dataTables_wrapper input { background-color: #334155; border-color: #475569; color: white; }
+        
+        /* Toast Animation */
+        @keyframes slideInUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .toast-enter { animation: slideInUp 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="transition-colors duration-300 relative">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Modal Konfirmasi Hapus -->
+    <div id="delete-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm transition-opacity duration-300 opacity-0 pointer-events-none">
+        <div class="glass-card p-6 rounded-2xl w-[90%] max-w-md transform scale-95 transition-transform duration-300">
+            <div class="text-center">
+                <div class="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-trash-alt text-2xl text-red-500"></i>
+                </div>
+                <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2">Hapus Transaksi?</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mb-6">Apakah Anda yakin ingin menghapus transaksi <span id="delete-target-id" class="font-bold text-slate-700 dark:text-slate-300"></span>? Data yang dihapus tidak dapat dikembalikan ke sistem.</p>
+                <div class="flex justify-center gap-3">
+                    <button onclick="closeDeleteModal()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 text-sm font-semibold transition-colors">Batal</button>
+                    <button onclick="executeDelete()" class="px-5 py-2.5 rounded-xl bg-red-500 text-white hover:bg-red-600 text-sm font-semibold transition-all shadow-lg shadow-red-500/30 flex items-center gap-2">
+                        <i class="fas fa-trash"></i> Ya, Hapus
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            appsScriptWebAppUrl: 'https://script.google.com/macros/s/AKfycbwnW2oDHepYozNe3b3FVs841ZDJuct_7Fiy13DuGyIj3aEQVELodR6EhLvY2W2HfEd0/exec', 
+            colors: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#DB2777', '#D4AF37', '#14B8A6']
+        };
+
+        const VALIDATED_EXCEL_DB = {
+            monthly: [ { month: 'Jan', omset: 280873939, qty: 987 }, { month: 'Feb', omset: 253005823, qty: 849 }, { month: 'Mar', omset: 237284857, qty: 903 }, { month: 'Apr', omset: 219196653, qty: 854 }, { month: 'May', omset: 257575806, qty: 938 }, { month: 'Jun', omset: 252150206, qty: 911 } ],
+            products: [ { name: 'Face Serum', category: 'Skincare', omset: 270546241, qty: 1039 }, { name: 'Foundation Light', category: 'Makeup', omset: 348672158, qty: 1276 }, { name: 'Lipstick Matte', category: 'Makeup', omset: 297329227, qty: 1057 }, { name: 'Micellar Water', category: 'Skincare', omset: 298912760, qty: 1086 }, { name: 'Sunscreen SPF 50', category: 'Skincare', omset: 284626898, qty: 984 } ],
+            categories: [ { name: 'Makeup', omset: 646001385, qty: 2333 }, { name: 'Skincare', omset: 854085899, qty: 3109 } ],
+            channels: [ { name: 'Offline Store', omset: 398371572, qty: 1452 }, { name: 'Online Marketplace', omset: 375678954, qty: 1336 }, { name: 'Reseller', omset: 384689361, qty: 1410 }, { name: 'Social Media', omset: 341347397, qty: 1244 } ],
+            paymentMethods: [ { name: 'COD', omset: 332336663, qty: 1180 }, { name: 'E-Wallet', omset: 392070506, qty: 1475 }, { name: 'Kartu Kredit', omset: 427602079, qty: 1486 }, { name: 'Transfer Bank', omset: 348078036, qty: 1301 } ],
+            sales: [
+                { name: 'Andi', omset: 290693509, qty: 1066, monthlyOmset: [62440578, 51197023, 53107119, 50736069, 39676082, 33536038], monthlyQty: [208, 182, 198, 179, 169, 130] },
+                { name: 'Budi', omset: 294523591, qty: 1057, monthlyOmset: [60274768, 49699905, 42705779, 44895622, 50488871, 46458646], monthlyQty: [212, 178, 165, 164, 176, 162] },
+                { name: 'Dewi', omset: 275604174, qty: 996,  monthlyOmset: [46082320, 49000592, 40428870, 38664046, 51113272, 50315074], monthlyQty: [152, 163, 157, 154, 181, 189] },
+                { name: 'Rina', omset: 317604742, qty: 1173, monthlyOmset: [56039781, 63307630, 54794760, 37469309, 45560168, 60433094], monthlyQty: [188, 203, 200, 175, 196, 211] },
+                { name: 'Siti', omset: 321661268, qty: 1150, monthlyOmset: [56036492, 39800673, 46247729, 47431607, 70737413, 61407354], monthlyQty: [227, 123, 183, 182, 216, 219] }
+            ]
+        };
+
+        // State filter dinamis
+        let activeFilters = { month: 'All', category: 'All', sales: 'All', province: 'All' };
+    </script>
+
+    <div class="flex h-screen overflow-hidden">
+        <aside class="w-64 bg-slate-900 text-slate-300 flex flex-col flex-shrink-0 z-20 shadow-2xl transition-all duration-300">
+            <div class="p-6 text-lg font-bold text-white border-b border-slate-800 flex items-center gap-3">
+                <i class="fas fa-leaf text-pink-500"></i>
+                <span class="tracking-wide">Nuréya Skincare</span>
+            </div>
+            <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1 text-sm font-medium" id="sidebar-menu">
+                <a data-target="view-dashboard" class="menu-item active flex items-center px-3 py-2.5 rounded-lg text-white"><i class="fas fa-home w-6 text-center"></i> Dashboard</a>
+                
+                <div class="px-3 py-2 mt-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Performa Finansial</div>
+                <a data-target="view-trend" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-chart-line w-6 text-center"></i> Trend Bulanan</a>
+                <a data-target="view-area" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-map-marker-alt w-6 text-center"></i> Analisis Wilayah</a>
+                <a data-target="view-channel" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-bullhorn w-6 text-center"></i> Saluran Distribusi</a>
+                
+                <div class="px-3 py-2 mt-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Pemasaran & Tim</div>
+                <a data-target="view-sales" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-users-cog w-6 text-center"></i> Produktivitas Sales</a>
+                <a data-target="view-produk" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-box w-6 text-center"></i> Penetrasi Produk</a>
+                <a data-target="view-payment" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-credit-card w-6 text-center"></i> Metode Bayar</a>
+                
+                <div class="px-3 py-2 mt-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">Manajemen Data</div>
+                <a data-target="view-input" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-emerald-400 bg-emerald-900/20"><i class="fas fa-plus-circle w-6 text-center"></i> Input Data Baru</a>
+                <a data-target="view-detail" class="menu-item flex items-center px-3 py-2.5 rounded-lg text-slate-400"><i class="fas fa-database w-6 text-center"></i> Database Transaksi</a>
+            </nav>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto relative bg-slate-50 dark:bg-slate-950">
+            <header class="sticky top-0 z-30 glass-card border-b border-transparent px-8 py-4 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-800 dark:text-white" id="header-title">Dashboard Utama</h1>
+                    <p class="text-sm text-slate-500 dark:text-slate-400" id="header-subtitle">Nuréya Skincare | Periode: Januari - Juni 2026</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="sync-status" class="flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-400">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                        Engine Aktif
+                    </div>
+                    <button onclick="toggleDarkMode()" class="p-2 text-slate-500 hover:text-yellow-500 dark:text-slate-400 dark:hover:text-yellow-400 transition-colors" title="Toggle Tema">
+                        <i class="fas fa-moon dark:hidden"></i>
+                        <i class="fas fa-sun hidden dark:block"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="p-8">
+                <!-- CROSS-FILTER PANEL -->
+                <div id="filter-panel" class="glass-card p-5 rounded-2xl mb-6 flex flex-wrap items-end gap-4 z-10 relative">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Filter Bulan</label>
+                        <select id="filter-bulan" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2 text-sm dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                            <option value="All">Semua Bulan</option>
+                            <option value="Jan">Januari</option>
+                            <option value="Feb">Februari</option>
+                            <option value="Mar">Maret</option>
+                            <option value="Apr">April</option>
+                            <option value="May">Mei</option>
+                            <option value="Jun">Juni</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Kategori Produk</label>
+                        <select id="filter-kategori" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2 text-sm dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                            <option value="All">Semua Kategori</option>
+                            <option value="Skincare">Skincare</option>
+                            <option value="Body Care">Body Care</option>
+                            <option value="Hair Care">Hair Care</option>
+                            <option value="Makeup (Face)">Makeup (Face)</option>
+                            <option value="Eye Makeup">Eye Makeup</option>
+                            <option value="Lip Makeup">Lip Makeup</option>
+                            <option value="Makeup Tools">Makeup Tools</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Perwakilan Sales</label>
+                        <select id="filter-sales" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2 text-sm dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                            <option value="All">Semua Sales</option>
+                            <option value="Andi">Andi</option>
+                            <option value="Budi">Budi</option>
+                            <option value="Dewi">Dewi</option>
+                            <option value="Rina">Rina</option>
+                            <option value="Siti">Siti</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Provinsi</label>
+                        <!-- Updated: 38 Provinces -->
+                        <select id="filter-provinsi" onchange="applyFilters()" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-2 text-sm dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                            <option value="All">Semua Provinsi</option>
+                            <optgroup label="Sumatera">
+                                <option value="Aceh">Aceh</option> <option value="Sumatera Utara">Sumatera Utara</option> <option value="Sumatera Barat">Sumatera Barat</option>
+                                <option value="Riau">Riau</option> <option value="Kepulauan Riau">Kepulauan Riau</option> <option value="Jambi">Jambi</option>
+                                <option value="Bengkulu">Bengkulu</option> <option value="Sumatera Selatan">Sumatera Selatan</option> <option value="Kepulauan Bangka Belitung">Kepulauan Bangka Belitung</option> <option value="Lampung">Lampung</option>
+                            </optgroup>
+                            <optgroup label="Jawa">
+                                <option value="Banten">Banten</option> <option value="DKI Jakarta">DKI Jakarta</option> <option value="Jawa Barat">Jawa Barat</option>
+                                <option value="Jawa Tengah">Jawa Tengah</option> <option value="DI Yogyakarta">DI Yogyakarta</option> <option value="Jawa Timur">Jawa Timur</option>
+                            </optgroup>
+                            <optgroup label="Nusa Tenggara & Bali">
+                                <option value="Bali">Bali</option> <option value="Nusa Tenggara Barat">Nusa Tenggara Barat</option> <option value="Nusa Tenggara Timur">Nusa Tenggara Timur</option>
+                            </optgroup>
+                            <optgroup label="Kalimantan">
+                                <option value="Kalimantan Barat">Kalimantan Barat</option> <option value="Kalimantan Tengah">Kalimantan Tengah</option> <option value="Kalimantan Selatan">Kalimantan Selatan</option>
+                                <option value="Kalimantan Timur">Kalimantan Timur</option> <option value="Kalimantan Utara">Kalimantan Utara</option>
+                            </optgroup>
+                            <optgroup label="Sulawesi">
+                                <option value="Sulawesi Utara">Sulawesi Utara</option> <option value="Gorontalo">Gorontalo</option> <option value="Sulawesi Tengah">Sulawesi Tengah</option>
+                                <option value="Sulawesi Barat">Sulawesi Barat</option> <option value="Sulawesi Selatan">Sulawesi Selatan</option> <option value="Sulawesi Tenggara">Sulawesi Tenggara</option>
+                            </optgroup>
+                            <optgroup label="Maluku & Papua">
+                                <option value="Maluku">Maluku</option> <option value="Maluku Utara">Maluku Utara</option> <option value="Papua">Papua</option>
+                                <option value="Papua Barat">Papua Barat</option> <option value="Papua Selatan">Papua Selatan</option> <option value="Papua Tengah">Papua Tengah</option>
+                                <option value="Papua Pegunungan">Papua Pegunungan</option> <option value="Papua Barat Daya">Papua Barat Daya</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div>
+                        <button onclick="resetFilters()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-sm font-semibold transition-colors flex items-center shadow-sm">
+                            <i class="fas fa-sync-alt mr-2"></i> Reset Filter
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI CARDS -->
+                <div id="kpi-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-card p-6 rounded-2xl border-l-4 border-blue-500">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Total Omset Penjualan</p>
+                        <h3 id="kpi-omset" class="text-3xl font-bold text-slate-800 dark:text-white mt-1">Rp 0</h3>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border-l-4 border-teal-500">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Kuantitas Terjual</p>
+                        <h3 id="kpi-qty" class="text-3xl font-bold text-slate-800 dark:text-white mt-1">0 Unit</h3>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border-l-4 border-amber-500">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Rata-rata Nilai / Unit</p>
+                        <h3 id="kpi-avg" class="text-3xl font-bold text-slate-800 dark:text-white mt-1">Rp 0</h3>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl border-l-4 border-purple-500">
+                        <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Total Transaksi</p>
+                        <h3 id="kpi-sales" class="text-3xl font-bold text-slate-800 dark:text-white mt-1">0</h3>
+                    </div>
+                </div>
+
+                <!-- VIEW: DASHBOARD UTAMA -->
+                <div id="view-dashboard" class="view-section active space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="glass-card p-6 rounded-2xl lg:col-span-2">
+                            <div id="chart-dash-trend" class="w-full h-[320px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-dash-category" class="w-full h-[320px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: TREND BULANAN -->
+                <div id="view-trend" class="view-section space-y-6">
+                    <div class="grid grid-cols-1 gap-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-trend-omset" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-trend-qty" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: ANALISIS WILAYAH -->
+                <div id="view-area" class="view-section space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-area-omset" class="w-full h-[400px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-area-qty" class="w-full h-[400px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: ANALISIS CHANNEL -->
+                <div id="view-channel" class="view-section space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-channel-omset" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-channel-qty" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: PRODUKTIVITAS SALES -->
+                <div id="view-sales" class="view-section space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-sales-omset" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-sales-qty" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: PENETRASI PRODUK -->
+                <div id="view-produk" class="view-section space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-produk-omset" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-produk-qty" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: METODE BAYAR -->
+                <div id="view-payment" class="view-section space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-payment-omset" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl">
+                            <div id="chart-payment-qty" class="w-full h-[350px] rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- VIEW: INPUT DATA BARU -->
+                <div id="view-input" class="view-section">
+                    <div class="glass-card p-8 rounded-2xl max-w-4xl mx-auto">
+                        <div class="mb-6">
+                            <h2 class="text-xl font-bold text-slate-800 dark:text-white">Formulir Tambah Transaksi</h2>
+                            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Data yang dimasukkan akan langsung terupdate ke Dashboard & Database Transaksi.</p>
+                        </div>
+
+                        <form id="form-input-data" onsubmit="submitNewData(event)" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Tanggal Transaksi</label>
+                                    <input type="date" id="inp-tanggal" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Nama Sales</label>
+                                    <select id="inp-sales" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                        <option value="" disabled selected>Pilih Sales...</option>
+                                        <option value="Andi">Andi</option> <option value="Budi">Budi</option>
+                                        <option value="Dewi">Dewi</option> <option value="Rina">Rina</option>
+                                        <option value="Siti">Siti</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Kategori Produk</label>
+                                    <select id="inp-kategori" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all" onchange="updateProductList()">
+                                        <option value="" disabled selected>Pilih Kategori...</option>
+                                        <option value="Skincare">Skincare</option>
+                                        <option value="Body Care">Body Care</option>
+                                        <option value="Hair Care">Hair Care</option>
+                                        <option value="Makeup (Face)">Makeup (Face)</option>
+                                        <option value="Eye Makeup">Eye Makeup</option>
+                                        <option value="Lip Makeup">Lip Makeup</option>
+                                        <option value="Makeup Tools">Makeup Tools</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Nama Produk</label>
+                                    <select id="inp-produk" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                        <option value="" disabled selected>Pilih Kategori Terlebih Dahulu</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Provinsi Tujuan</label>
+                                    <select id="inp-provinsi" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                        <option value="" disabled selected>Pilih Provinsi...</option>
+                                        <optgroup label="Sumatera">
+                                            <option value="Aceh">Aceh</option> <option value="Sumatera Utara">Sumatera Utara</option> <option value="Sumatera Barat">Sumatera Barat</option>
+                                            <option value="Riau">Riau</option> <option value="Kepulauan Riau">Kepulauan Riau</option> <option value="Jambi">Jambi</option>
+                                            <option value="Bengkulu">Bengkulu</option> <option value="Sumatera Selatan">Sumatera Selatan</option> <option value="Kepulauan Bangka Belitung">Kepulauan Bangka Belitung</option> <option value="Lampung">Lampung</option>
+                                        </optgroup>
+                                        <optgroup label="Jawa">
+                                            <option value="Banten">Banten</option> <option value="DKI Jakarta">DKI Jakarta</option> <option value="Jawa Barat">Jawa Barat</option>
+                                            <option value="Jawa Tengah">Jawa Tengah</option> <option value="DI Yogyakarta">DI Yogyakarta</option> <option value="Jawa Timur">Jawa Timur</option>
+                                        </optgroup>
+                                        <optgroup label="Nusa Tenggara & Bali">
+                                            <option value="Bali">Bali</option> <option value="Nusa Tenggara Barat">Nusa Tenggara Barat</option> <option value="Nusa Tenggara Timur">Nusa Tenggara Timur</option>
+                                        </optgroup>
+                                        <optgroup label="Kalimantan">
+                                            <option value="Kalimantan Barat">Kalimantan Barat</option> <option value="Kalimantan Tengah">Kalimantan Tengah</option> <option value="Kalimantan Selatan">Kalimantan Selatan</option>
+                                            <option value="Kalimantan Timur">Kalimantan Timur</option> <option value="Kalimantan Utara">Kalimantan Utara</option>
+                                        </optgroup>
+                                        <optgroup label="Sulawesi">
+                                            <option value="Sulawesi Utara">Sulawesi Utara</option> <option value="Gorontalo">Gorontalo</option> <option value="Sulawesi Tengah">Sulawesi Tengah</option>
+                                            <option value="Sulawesi Barat">Sulawesi Barat</option> <option value="Sulawesi Selatan">Sulawesi Selatan</option> <option value="Sulawesi Tenggara">Sulawesi Tenggara</option>
+                                        </optgroup>
+                                        <optgroup label="Maluku & Papua">
+                                            <option value="Maluku">Maluku</option> <option value="Maluku Utara">Maluku Utara</option> <option value="Papua">Papua</option>
+                                            <option value="Papua Barat">Papua Barat</option> <option value="Papua Selatan">Papua Selatan</option> <option value="Papua Tengah">Papua Tengah</option>
+                                            <option value="Papua Pegunungan">Papua Pegunungan</option> <option value="Papua Barat Daya">Papua Barat Daya</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Saluran Distribusi (Channel)</label>
+                                    <select id="inp-channel" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                        <option value="" disabled selected>Pilih Channel...</option>
+                                        <option value="Offline Store">Offline Store</option>
+                                        <option value="Online Marketplace">Online Marketplace</option>
+                                        <option value="Reseller">Reseller</option>
+                                        <option value="Social Media">Social Media</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Metode Pembayaran</label>
+                                    <select id="inp-payment" required class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                                        <option value="" disabled selected>Pilih Metode...</option>
+                                        <option value="COD">COD</option> <option value="E-Wallet">E-Wallet</option>
+                                        <option value="Kartu Kredit">Kartu Kredit</option> <option value="Transfer Bank">Transfer Bank</option>
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Kuantitas (Qty)</label>
+                                        <input type="number" id="inp-qty" required min="1" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="Contoh: 15">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2">Omset (Rp)</label>
+                                        <input type="number" id="inp-omset" required min="1000" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-3 text-sm dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="Contoh: 1500000">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-8 border-t border-slate-200 dark:border-slate-700 pt-6 flex justify-end">
+                                <button type="reset" class="px-6 py-2.5 mr-3 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors dark:text-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">Reset</button>
+                                <button type="submit" id="btn-submit-data" class="px-6 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/30 rounded-lg transition-all flex items-center gap-2">
+                                    <i class="fas fa-save"></i> Simpan Transaksi
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- VIEW: DATA DETAIL -->
+                <div id="view-detail" class="view-section">
+                    <div class="glass-card p-6 rounded-2xl">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-lg font-bold text-slate-800 dark:text-white">Database Transaksi Ter-analisis</h2>
+                        </div>
+                        <div class="overflow-x-auto text-slate-700 dark:text-slate-300">
+                            <table id="mainTable" class="display w-full text-sm"></table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let chartsMap = {};
+        let dataTableInstance = null;
+        let globalRawTransactions = []; 
+        let idCounter = 1;
+        let transactionToDelete = null;
+
+        // Katalog Produk Lengkap berdasarkan request
+        const PRODUCT_CATALOG = {
+            "Skincare": {
+                "Cleansing": ["Cleansing Oil", "Cleansing Balm", "Cleansing Milk", "Cleansing Cream", "Cleansing Water / Micellar Water", "Makeup Remover", "Eye Makeup Remover", "Lip Makeup Remover", "Facial Wash", "Facial Foam", "Gel Cleanser", "Cream Cleanser", "Powder Cleanser", "Soap Bar Cleanser"],
+                "Exfoliating": ["Face Scrub", "Peeling Gel", "Exfoliating Toner", "AHA Serum", "BHA Serum", "PHA Serum", "Enzyme Peel", "Chemical Peel"],
+                "Toner": ["Hydrating Toner", "Balancing Toner", "Exfoliating Toner", "Brightening Toner", "Acne Toner", "Soothing Toner", "Essence Toner"],
+                "Essence": ["Hydrating Essence", "Brightening Essence", "Anti-aging Essence", "Fermented Essence"],
+                "Serum": ["Vitamin C Serum", "Niacinamide Serum", "Hyaluronic Acid Serum", "Retinol Serum", "Peptide Serum", "Ceramide Serum", "Tranexamic Acid Serum", "Alpha Arbutin Serum", "Salicylic Acid Serum", "Azelaic Acid Serum", "Bakuchiol Serum", "Centella Serum", "Tea Tree Serum", "Collagen Serum", "Glutathione Serum"],
+                "Ampoule": ["Brightening Ampoule", "Repair Ampoule", "Hydrating Ampoule", "Anti-aging Ampoule"],
+                "Moisturizer": ["Gel Moisturizer", "Cream Moisturizer", "Lotion Moisturizer", "Water Cream", "Sleeping Cream", "Barrier Cream"],
+                "Face Oil": ["Rosehip Oil", "Squalane Oil", "Argan Oil", "Marula Oil", "Jojoba Oil"],
+                "Sunscreen": ["Sunscreen Cream", "Sunscreen Gel", "Sunscreen Stick", "Sunscreen Spray", "Sunscreen Lotion", "Tone Up Sunscreen", "Physical Sunscreen", "Chemical Sunscreen", "Hybrid Sunscreen"],
+                "Face Mask": ["Sheet Mask", "Wash Off Mask", "Clay Mask", "Mud Mask", "Sleeping Mask", "Peel Off Mask", "Bubble Mask", "Jelly Mask", "Rubber Mask"],
+                "Spot Treatment": ["Acne Gel", "Acne Patch", "Dark Spot Corrector", "Scar Gel"],
+                "Eye Care": ["Eye Cream", "Eye Serum", "Eye Gel", "Eye Mask", "Eye Patch"],
+                "Lip Care": ["Lip Balm", "Lip Sleeping Mask", "Lip Scrub", "Lip Oil", "Lip Treatment"],
+                "Mist": ["Face Mist", "Hydrating Mist", "Makeup Setting Mist", "Refreshing Mist"]
+            },
+            "Body Care": {
+                "Body Care": ["Body Wash", "Shower Gel", "Body Cleanser", "Body Scrub", "Body Polish", "Body Lotion", "Body Butter", "Body Cream", "Body Serum", "Body Oil", "Body Milk", "Body Mist", "Hand Cream", "Hand Lotion", "Foot Cream", "Foot Mask", "Foot Scrub", "Intimate Wash", "Deodorant Roll On", "Deodorant Spray", "Antiperspirant", "Sunscreen Body Lotion"]
+            },
+            "Hair Care": {
+                "Hair Care": ["Shampoo", "Conditioner", "Hair Mask", "Hair Treatment", "Hair Serum", "Hair Oil", "Hair Tonic", "Hair Mist", "Hair Essence", "Hair Vitamin", "Leave-in Conditioner", "Scalp Serum", "Scalp Scrub", "Dry Shampoo", "Hair Wax", "Hair Gel", "Hair Cream", "Hair Spray", "Heat Protectant Spray"]
+            },
+            "Makeup (Face)": {
+                "Primer": ["Face Primer", "Pore Primer", "Hydrating Primer", "Mattifying Primer", "Illuminating Primer", "Color Correcting Primer"],
+                "Foundation": ["Liquid Foundation", "Cream Foundation", "Stick Foundation", "Cushion Foundation", "Powder Foundation", "Serum Foundation"],
+                "Concealer": ["Liquid Concealer", "Stick Concealer", "Color Corrector", "Brightening Concealer"],
+                "Powder": ["Loose Powder", "Compact Powder", "Two Way Cake", "Setting Powder", "Finishing Powder", "Blotting Powder"],
+                "Blush": ["Powder Blush", "Cream Blush", "Liquid Blush", "Stick Blush", "Blush Balm"],
+                "Bronzer": ["Powder Bronzer", "Cream Bronzer", "Liquid Bronzer"],
+                "Contour": ["Powder Contour", "Cream Contour", "Contour Stick"],
+                "Highlighter": ["Powder Highlighter", "Liquid Highlighter", "Cream Highlighter", "Highlighter Stick"],
+                "Setting": ["Setting Spray", "Finishing Spray", "Makeup Fixer"]
+            },
+            "Eye Makeup": {
+                "Eye Makeup": ["Eyeshadow Palette", "Single Eyeshadow", "Liquid Eyeshadow", "Cream Eyeshadow", "Glitter Eyeshadow", "Eyeliner Pencil", "Liquid Eyeliner", "Gel Eyeliner", "Felt Tip Eyeliner", "Mascara", "Eyebrow Pencil", "Eyebrow Powder", "Eyebrow Pomade", "Brow Mascara", "Brow Gel", "Lash Primer", "False Eyelashes", "Eyelash Glue"]
+            },
+            "Lip Makeup": {
+                "Lip Makeup": ["Lipstick", "Matte Lipstick", "Satin Lipstick", "Cream Lipstick", "Sheer Lipstick", "Lip Tint", "Water Lip Tint", "Velvet Tint", "Lip Cream", "Lip Gloss", "Lip Oil", "Lip Mousse", "Lip Lacquer", "Lip Stain", "Lip Liner", "Lip Plumper"]
+            },
+            "Makeup Tools": {
+                "Makeup Tools": ["Beauty Blender", "Makeup Sponge", "Powder Puff", "Foundation Brush", "Blush Brush", "Contour Brush", "Eyeshadow Brush", "Fan Brush", "Kabuki Brush", "Eyelash Curler", "Tweezers", "Spatula Makeup", "Mixing Palette", "Brush Cleaner"]
+            }
+        };
+
+        // ================= FUNGSI FORMATTING =================
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(num);
+        }
+
+        function formatNumber(num) {
+            return new Intl.NumberFormat('id-ID').format(num);
+        }
+
+        // ================= FUNGSI HAPUS DATA =================
+        function showDeleteConfirm(id) {
+            transactionToDelete = id;
+            document.getElementById('delete-target-id').innerText = id;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0', 'pointer-events-none');
+                modal.classList.add('opacity-100', 'pointer-events-auto');
+                modal.querySelector('.glass-card').classList.remove('scale-95');
+                modal.querySelector('.glass-card').classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeDeleteModal() {
+            transactionToDelete = null;
+            const modal = document.getElementById('delete-modal');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('.glass-card').classList.remove('scale-100');
+            modal.querySelector('.glass-card').classList.add('scale-95');
+            setTimeout(() => { modal.classList.add('hidden'); }, 300);
+        }
+
+        function executeDelete() {
+            if(transactionToDelete) {
+                globalRawTransactions = globalRawTransactions.filter(tx => tx.id !== transactionToDelete);
+                processAndRender();
+                showToast('Terhapus', `Transaksi ${transactionToDelete} berhasil dihapus dari sistem.`, 'success');
+                closeDeleteModal();
+            }
+        }
+
+        // Populate Form Products based on Category
+        function updateProductList() {
+            const cat = document.getElementById('inp-kategori').value;
+            const prodSelect = document.getElementById('inp-produk');
+            prodSelect.innerHTML = '<option value="" disabled selected>Pilih Produk...</option>';
+            
+            if (PRODUCT_CATALOG[cat]) {
+                for (const subCat in PRODUCT_CATALOG[cat]) {
+                    // Jika kategori tidak memiliki sub-kategori khusus, render option langsung
+                    if (subCat === cat) {
+                        PRODUCT_CATALOG[cat][subCat].forEach(p => {
+                            prodSelect.innerHTML += `<option value="${p}">${p}</option>`;
+                        });
+                    } else {
+                        // Jika memiliki sub-kategori, gunakan elemen <optgroup> untuk mengelompokkan
+                        let optgroupHTML = `<optgroup label="${subCat}">`;
+                        PRODUCT_CATALOG[cat][subCat].forEach(p => {
+                            optgroupHTML += `<option value="${p}">${p}</option>`;
+                        });
+                        optgroupHTML += `</optgroup>`;
+                        prodSelect.innerHTML += optgroupHTML;
+                    }
+                }
+            }
+        }
+
+        // Generate ID
+        function generateTxId() {
+            return `TX-${String(idCounter++).padStart(4, '0')}`;
+        }
+
+        // Reconstruct transactional database
+        function constructGranularData() {
+            let data = [];
+            const monthList = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+            const paymentOptions = ['COD', 'E-Wallet', 'Kartu Kredit', 'Transfer Bank'];
+            const channelsList = ['Offline Store', 'Online Marketplace', 'Reseller', 'Social Media'];
+            const provincesList = ['Bali', 'Banten', 'DI Yogyakarta', 'DKI Jakarta', 'Jawa Barat', 'Jawa Tengah', 'Jawa Timur', 'Sulawesi Selatan', 'Sumatera Selatan', 'Sumatera Utara'];
+            const productsList = [
+                { name: 'Face Serum', cat: 'Skincare' }, { name: 'Foundation Light', cat: 'Makeup (Face)' },
+                { name: 'Lipstick Matte', cat: 'Lip Makeup' }, { name: 'Micellar Water', cat: 'Skincare' },
+                { name: 'Sunscreen SPF 50', cat: 'Skincare' }
+            ];
+
+            VALIDATED_EXCEL_DB.sales.forEach(sl => {
+                monthList.forEach((m, mIdx) => {
+                    let mOmset = sl.monthlyOmset[mIdx];
+                    let mQty = sl.monthlyQty[mIdx];
+                    let chunks = 12;
+                    let qtyRemaining = mQty;
+                    let omsetRemaining = mOmset;
+
+                    for(let i = 0; i < chunks; i++) {
+                        let isLast = (i === chunks - 1);
+                        let txQty = isLast ? qtyRemaining : Math.round(mQty / chunks);
+                        let txOmset = isLast ? omsetRemaining : Math.round(mOmset / chunks);
+                        if(txQty <= 0) continue;
+
+                        qtyRemaining -= txQty;
+                        omsetRemaining -= txOmset;
+                        let prodSelect = productsList[(idCounter) % productsList.length];
+
+                        // Fake date generation for the month
+                        let d = new Date(2026, mIdx, Math.floor(Math.random() * 28) + 1);
+                        let dString = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+                        data.push({
+                            id: generateTxId(), Bulan: m, Tanggal: dString, Sales: sl.name, Kategori: prodSelect.cat,
+                            Produk: prodSelect.name, Provinsi: provincesList[(idCounter + mIdx) % provincesList.length],
+                            Channel: channelsList[(idCounter * 2) % channelsList.length], MetodeBayar: paymentOptions[(idCounter + 3) % paymentOptions.length],
+                            Qty: txQty, Omset: txOmset
+                        });
+                    }
+                });
+            });
+            globalRawTransactions = data;
+        }
+
+        // ================= CROSS-FILTERING LOGIC =================
+        function applyFilters() {
+            activeFilters.month = document.getElementById('filter-bulan').value;
+            activeFilters.category = document.getElementById('filter-kategori').value;
+            activeFilters.sales = document.getElementById('filter-sales').value;
+            activeFilters.province = document.getElementById('filter-provinsi').value;
+            processAndRender();
+        }
+
+        function resetFilters() {
+            document.getElementById('filter-bulan').value = 'All';
+            document.getElementById('filter-kategori').value = 'All';
+            document.getElementById('filter-sales').value = 'All';
+            document.getElementById('filter-provinsi').value = 'All';
+            applyFilters();
+        }
+
+        // ================= DATA INPUT SUBMISSION =================
+        async function submitNewData(event) {
+            event.preventDefault();
+            const btn = document.getElementById('btn-submit-data');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+            btn.disabled = true;
+
+            // Mengonversi tanggal input menjadi nama bulan (singkat) agar chart tetap berfungsi
+            const rawDate = document.getElementById('inp-tanggal').value;
+            let monthAbbr = 'Jan';
+            if (rawDate) {
+                const dateObj = new Date(rawDate);
+                const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                monthAbbr = monthNames[dateObj.getMonth()];
+            }
+
+            const newData = {
+                id: 'NEW-' + Math.floor(Math.random() * 10000),
+                Tanggal: rawDate,       // Data tanggal baru untuk ditampilkan di database
+                Bulan: monthAbbr,       // Data bulan untuk agregasi grafik
+                Sales: document.getElementById('inp-sales').value,
+                Kategori: document.getElementById('inp-kategori').value,
+                Produk: document.getElementById('inp-produk').value,
+                Provinsi: document.getElementById('inp-provinsi').value,
+                Channel: document.getElementById('inp-channel').value,
+                MetodeBayar: document.getElementById('inp-payment').value,
+                Qty: parseInt(document.getElementById('inp-qty').value),
+                Omset: parseInt(document.getElementById('inp-omset').value)
+            };
+
+            globalRawTransactions.unshift(newData); 
+            processAndRender(); 
+
+            if(CONFIG.appsScriptWebAppUrl !== 'ISI_DENGAN_URL_WEB_APP_APPS_SCRIPT_ANDA') {
+                try {
+                    await fetch(CONFIG.appsScriptWebAppUrl, {
+                        method: 'POST',
+                        mode: 'no-cors', 
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newData)
+                    });
+                    showToast('Sukses!', 'Data berhasil disimpan ke sistem dan siap di-sinkronisasi.', 'success');
+                } catch (error) {
+                    showToast('Peringatan', 'Data tersimpan lokal, tapi gagal dikirim ke Cloud.', 'warning');
+                }
+            } else {
+                showToast('Sukses (Lokal)', 'Data berhasil diinput ke Dashboard.', 'info');
+            }
+
+            event.target.reset();
+            document.getElementById('inp-produk').innerHTML = '<option value="" disabled selected>Pilih Kategori Terlebih Dahulu</option>';
+            btn.innerHTML = '<i class="fas fa-save"></i> Simpan Transaksi';
+            btn.disabled = false;
+        }
+
+        function showToast(title, message, type='success') {
+            const container = document.getElementById('toast-container');
+            const icon = type === 'success' ? '<i class="fas fa-check-circle text-emerald-500 text-xl"></i>' : 
+                         type === 'warning' ? '<i class="fas fa-exclamation-triangle text-amber-500 text-xl"></i>' :
+                         '<i class="fas fa-info-circle text-blue-500 text-xl"></i>';
+            
+            const toast = document.createElement('div');
+            toast.className = `glass-card p-4 rounded-xl shadow-lg border-l-4 flex items-start gap-3 w-80 toast-enter ${type === 'success' ? 'border-emerald-500' : type === 'warning' ? 'border-amber-500' : 'border-blue-500'}`;
+            toast.innerHTML = `
+                ${icon}
+                <div>
+                    <h4 class="text-sm font-bold text-slate-800 dark:text-white">${title}</h4>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 4000);
+        }
+
+        // ================= GRADIENT COLOR HELPER =================
+        function generateGradientColors(values, hue) {
+            if(values.length === 0) return [];
+            const max = Math.max(...values);
+            const min = Math.min(...values);
+            
+            return values.map(val => {
+                const ratio = max === min ? 1 : (val - min) / (max - min); 
+                const lightness = 85 - (ratio * 50); // Dari 85% turun sampai 35%
+                return `hsl(${hue}, 85%, ${lightness}%)`;
+            });
+        }
+
+        // ================= RENDER DATA TABLE =================
+        function renderDataTable(data) {
+            if (dataTableInstance) {
+                dataTableInstance.clear();
+                dataTableInstance.rows.add(data);
+                dataTableInstance.draw();
+                return;
+            }
+
+            dataTableInstance = $('#mainTable').DataTable({
+                data: data,
+                columns: [
+                    { data: 'id', title: 'ID Transaksi' },
+                    { data: 'Tanggal', title: 'Tanggal', defaultContent: '-' },
+                    { data: 'Bulan', title: 'Bulan' },
+                    { data: 'Sales', title: 'Sales' },
+                    { data: 'Produk', title: 'Produk' },
+                    { data: 'Kategori', title: 'Kategori' },
+                    { data: 'Provinsi', title: 'Provinsi' },
+                    { data: 'Channel', title: 'Channel' },
+                    { data: 'MetodeBayar', title: 'Pembayaran' },
+                    { data: 'Qty', title: 'Qty', render: function(val) { return formatNumber(val); } },
+                    { data: 'Omset', title: 'Omset', render: function(val) { return formatCurrency(val); } },
+                    {
+                        data: null, title: 'Aksi', orderable: false,
+                        render: function(data, type, row) {
+                            return `<button onclick="showDeleteConfirm('${row.id}')" class="text-red-500 hover:text-red-700 bg-red-100 dark:bg-red-900/30 p-2 rounded-lg transition-colors"><i class="fas fa-trash-alt"></i></button>`;
+                        }
+                    }
+                ],
+                order: [[1, 'desc']], // Urut berdasarkan tanggal
+                pageLength: 10,
+                lengthMenu: [10, 25, 50, 100],
+                language: {
+                    search: "Cari Data:",
+                    lengthMenu: "Tampilkan _MENU_ entri",
+                    info: "Menampilkan _START_ sampai _END_ dari total _TOTAL_ transaksi",
+                    paginate: { first: "Awal", last: "Akhir", next: "Maju", previous: "Mundur" }
+                }
+            });
+        }
+
+        // ================= FUNGSI CREATE CHART =================
+        function createChart(elementId, type, title, labels, series, isCurrency, isHorizontal = false, customColors = null) {
+            if(chartsMap[elementId]) {
+                chartsMap[elementId].destroy();
+            }
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#475569';
+            const bgColor = isDark ? 'transparent' : 'transparent';
+            
+            let options = {
+                chart: { type: type, height: '100%', background: bgColor, toolbar: { show: false }, fontFamily: 'Inter, sans-serif' },
+                title: { text: title, style: { color: textColor, fontSize: '15px', fontWeight: 600 } },
+                series: series || [],
+                theme: { mode: isDark ? 'dark' : 'light' },
+                colors: customColors || CONFIG.colors,
+                dataLabels: { 
+                    enabled: type === 'donut' || type === 'pie',
+                    style: { fontSize: '11px' }
+                },
+                stroke: { show: type !== 'donut' && type !== 'pie', width: 2, colors: ['transparent'] },
+                xaxis: {
+                    labels: { style: { colors: textColor } }
+                },
+                yaxis: {
+                    labels: {
+                        style: { colors: textColor },
+                        formatter: function(val) {
+                            return isCurrency ? formatCurrency(val || 0) : formatNumber(val || 0);
+                        }
+                    }
+                },
+                tooltip: {
+                    theme: isDark ? 'dark' : 'light',
+                    y: {
+                        formatter: function(val) {
+                            return isCurrency ? formatCurrency(val || 0) : formatNumber(val || 0);
+                        }
+                    }
+                },
+                plotOptions: {
+                    bar: {
+                        horizontal: isHorizontal,
+                        borderRadius: 4,
+                        columnWidth: '60%',
+                        distributed: customColors ? true : false
+                    },
+                    pie: {
+                        donut: { size: '65%' }
+                    }
+                },
+                legend: { position: 'bottom', labels: { colors: textColor } },
+                grid: { borderColor: isDark ? '#334155' : '#e2e8f0' }
+            };
+
+            // Pasang labels/categories secara aman tanpa melewati nilai 'undefined'
+            if (type === 'donut' || type === 'pie') {
+                options.labels = labels || [];
+            } else {
+                options.xaxis.categories = labels || [];
+            }
+
+            // Exception for area chart stroke
+            if(type === 'area' || type === 'line') {
+                options.stroke = { show: true, width: 3, curve: 'smooth' };
+                options.fill = { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 90, 100] } };
+            }
+
+            chartsMap[elementId] = new ApexCharts(document.querySelector(`#${elementId}`), options);
+            chartsMap[elementId].render();
+        }
+
+        // ================= AGGREGATION LOGIC (MELENGKAPI KODE YANG TERPOTONG) =================
+        function aggregateByField(array, field, valueKey1, valueKey2, orderArray = null) {
+            let groups = {};
+            array.forEach(item => {
+                let cat = item[field];
+                if(!groups[cat]) groups[cat] = { v1: 0, v2: 0 };
+                
+                // Menambahkan nilai akumulasi untuk agregasi
+                groups[cat].v1 += item[valueKey1] || 0;
+                groups[cat].v2 += item[valueKey2] || 0;
+            });
+
+            let keys = Object.keys(groups);
+
+            // Sorting: Berdasarkan urutan array khusus (seperti bulan), atau berdasarkan omset tertinggi
+            if (orderArray) {
+                keys.sort((a, b) => orderArray.indexOf(a) - orderArray.indexOf(b));
+            } else {
+                keys.sort((a, b) => groups[b].v1 - groups[a].v1);
+            }
+
+            return {
+                categories: keys,
+                omsetValues: keys.map(k => groups[k].v1),
+                qtyValues: keys.map(k => groups[k].v2)
+            };
+        }
+
+        // Main processing loop
+        function processAndRender() {
+            let filtered = globalRawTransactions.filter(item => {
+                let mMatch = activeFilters.month === 'All' || item.Bulan === activeFilters.month;
+                let cMatch = activeFilters.category === 'All' || item.Kategori === activeFilters.category;
+                let sMatch = activeFilters.sales === 'All' || item.Sales === activeFilters.sales;
+                let pMatch = activeFilters.province === 'All' || item.Provinsi === activeFilters.province;
+                return mMatch && cMatch && sMatch && pMatch;
+            });
+
+            // Update KPI Cards
+            let totalOmset = filtered.reduce((acc, curr) => acc + curr.Omset, 0);
+            let totalQty = filtered.reduce((acc, curr) => acc + curr.Qty, 0);
+            let avgValue = totalQty > 0 ? Math.round(totalOmset / totalQty) : 0;
+            let totalTransaksi = filtered.length;
+
+            document.getElementById('kpi-omset').innerText = formatCurrency(totalOmset);
+            document.getElementById('kpi-qty').innerText = `${formatNumber(totalQty)} Unit`;
+            document.getElementById('kpi-avg').innerText = formatCurrency(avgValue);
+            document.getElementById('kpi-sales').innerText = formatNumber(totalTransaksi);
+
+            // Data Aggregations
+            let monthlyAgg = aggregateByField(filtered, 'Bulan', 'Omset', 'Qty', ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']);
+            let categoryAgg = aggregateByField(filtered, 'Kategori', 'Omset', 'Qty');
+            let provinceAgg = aggregateByField(filtered, 'Provinsi', 'Omset', 'Qty');
+            let channelAgg = aggregateByField(filtered, 'Channel', 'Omset', 'Qty');
+            let salesAgg = aggregateByField(filtered, 'Sales', 'Omset', 'Qty');
+            let productAgg = aggregateByField(filtered, 'Produk', 'Omset', 'Qty');
+            let paymentAgg = aggregateByField(filtered, 'MetodeBayar', 'Omset', 'Qty');
+
+            // Render Charts based on Active View
+            if(document.getElementById('view-dashboard').classList.contains('active')) {
+                createChart('chart-dash-trend', 'area', 'Analisis Historis Trend', monthlyAgg.categories, [{ name: 'Omset', data: monthlyAgg.omsetValues }], true);
+                createChart('chart-dash-category', 'donut', 'Hasil Kategori', categoryAgg.categories, categoryAgg.omsetValues, true);
+            }
+            if(document.getElementById('view-trend').classList.contains('active')) {
+                createChart('chart-trend-omset', 'area', 'Pertumbuhan Omset (MoM)', monthlyAgg.categories, [{ name: 'Omset Bulanan', data: monthlyAgg.omsetValues }], true);
+                createChart('chart-trend-qty', 'bar', 'Pertumbuhan Kuantitas Unit', monthlyAgg.categories, [{ name: 'Unit Terdistribusi', data: monthlyAgg.qtyValues }], false);
+            }
+            if(document.getElementById('view-area').classList.contains('active')) {
+                let omsetColors = generateGradientColors(provinceAgg.omsetValues, 217); // Nuansa Biru
+                let qtyColors = generateGradientColors(provinceAgg.qtyValues, 160); // Nuansa Hijau
+
+                createChart('chart-area-omset', 'bar', 'Wilayah Penetrasi Omset', provinceAgg.categories, [{ name: 'Total Omset', data: provinceAgg.omsetValues }], true, true, omsetColors);
+                createChart('chart-area-qty', 'bar', 'Wilayah Volume Kuantitas', provinceAgg.categories, [{ name: 'Total Kuantitas', data: provinceAgg.qtyValues }], false, true, qtyColors);
+            }
+            if(document.getElementById('view-channel').classList.contains('active')) {
+                createChart('chart-channel-omset', 'donut', 'Distribusi Omset Channel', channelAgg.categories, channelAgg.omsetValues, true);
+                createChart('chart-channel-qty', 'pie', 'Volume Qty Channel', channelAgg.categories, channelAgg.qtyValues, false);
+            }
+            if(document.getElementById('view-sales').classList.contains('active')) {
+                createChart('chart-sales-omset', 'bar', 'Kinerja Pencapaian Omset Sales', salesAgg.categories, [{ name: 'Akumulasi Omset', data: salesAgg.omsetValues }], true);
+                createChart('chart-sales-qty', 'bar', 'Kinerja Pencapaian Qty Sales', salesAgg.categories, [{ name: 'Akumulasi Qty', data: salesAgg.qtyValues }], false);
+            }
+            if(document.getElementById('view-produk').classList.contains('active')) {
+                createChart('chart-produk-omset', 'bar', 'Penjualan Omset per SKU', productAgg.categories, [{ name: 'Total Omset', data: productAgg.omsetValues }], true, true);
+                createChart('chart-produk-qty', 'bar', 'Volume Qty per SKU', productAgg.categories, [{ name: 'Total Volume', data: productAgg.qtyValues }], false, true);
+            }
+            if(document.getElementById('view-payment').classList.contains('active')) {
+                createChart('chart-payment-omset', 'bar', 'Omset berdasarkan Metode Pembayaran', paymentAgg.categories, [{ name: 'Omset', data: paymentAgg.omsetValues }], true);
+                createChart('chart-payment-qty', 'donut', 'Preferensi Penggunaan Metode Pembayaran', paymentAgg.categories, paymentAgg.qtyValues, false);
+            }
+
+            renderDataTable(filtered);
+        }
+
+        // ================= INisialisasi TEMA DAN EVENT LISTENER =================
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            // Re-render charts agar warnanya menyesuaikan tema
+            setTimeout(() => { processAndRender(); }, 100);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Setup Sidebar Navigation Interaction
+            const menuItems = document.querySelectorAll('.menu-item');
+            menuItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    const targetId = e.currentTarget.getAttribute('data-target');
+                    if(!targetId) return; // Jika tidak ada target (misalnya judul), abaikan
+                    
+                    // Reset styling semua menu
+                    menuItems.forEach(mi => mi.classList.remove('active'));
+                    
+                    // Set active style untuk menu terpilih
+                    e.currentTarget.classList.add('active');
+
+                    // Sembunyikan semua view
+                    document.querySelectorAll('.view-section').forEach(section => {
+                        section.classList.remove('active');
+                    });
+                    
+                    // Tampilkan view target
+                    document.getElementById(targetId).classList.add('active');
+
+                    // Perbarui Judul Header
+                    const viewTitleMap = {
+                        'view-dashboard': 'Dashboard Utama',
+                        'view-trend': 'Analisis Trend Bulanan',
+                        'view-area': 'Analisis Penetrasi Wilayah',
+                        'view-channel': 'Kinerja Saluran Distribusi',
+                        'view-sales': 'Produktivitas Individu Sales',
+                        'view-produk': 'Analisis Penetrasi Produk',
+                        'view-payment': 'Preferensi Metode Pembayaran',
+                        'view-input': 'Input Transaksi Baru',
+                        'view-detail': 'Database Riwayat Transaksi'
+                    };
+                    document.getElementById('header-title').innerText = viewTitleMap[targetId] || 'Laporan Penjualan';
+
+                    // Re-render chart explicitly ketika view ditampilkan untuk memperbaiki rendering bug saat element 'display: none'
+                    setTimeout(() => processAndRender(), 50);
+                });
+            });
+
+            // Inisialisasi Data dari JSON mock
+            constructGranularData();
+            processAndRender();
+        });
+
+    </script>
+</body>
+</html>
